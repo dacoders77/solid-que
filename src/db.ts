@@ -90,6 +90,11 @@ if (!existingColumns.has("metricool_added_at")) {
 if (!existingColumns.has("metricool_post_ids")) {
   db.exec(`ALTER TABLE videos ADD COLUMN metricool_post_ids TEXT`);
 }
+// Instagram collaborator usernames (comma-separated, no "@"), sent by the
+// Metricool publish worker as instagramData.collaborators.
+if (!existingColumns.has("ig_collaborators")) {
+  db.exec(`ALTER TABLE videos ADD COLUMN ig_collaborators TEXT NOT NULL DEFAULT ''`);
+}
 
 // "queued" = approved and sitting in the publish queue (ordered by queue_position)
 export type VideoStatus =
@@ -119,6 +124,7 @@ export interface VideoRow {
   publish_error: string;
   metricool_added_at: string | null;
   metricool_post_ids: string | null;
+  ig_collaborators: string;
   created_at: string;
   updated_at: string;
 }

@@ -39,10 +39,16 @@ export function listByStatus(status: string): VideoRowWithUrls[] {
   return rows.map(serialize);
 }
 
+// 'queued' covers the normal Metricool-tracked flow, where status never
+// actually flips (see serialize()'s display_status comment). 'published'
+// is included too so a video whose real per-platform links got backfilled
+// via /api/publish/:id/result (a literal status transition) doesn't vanish
+// from the schedule/queue views — both statuses represent "has a calendar
+// slot", just with different amounts of confirmed data.
 export function listQueue(): VideoRowWithUrls[] {
   const rows = db
     .prepare(
-      `SELECT * FROM videos WHERE status = 'queued' ORDER BY scheduled_time ASC, created_at ASC`
+      `SELECT * FROM videos WHERE status IN ('queued', 'published') ORDER BY scheduled_time ASC, created_at ASC`
     )
     .all() as unknown as VideoRow[];
   return rows.map(serialize);

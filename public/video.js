@@ -97,11 +97,12 @@ async function loadVideo() {
       </div>
       <div class="detail-info">
         ${field("Status", `<span class="status-badge">${escapeHtml(video.display_status)}</span>`)}
+        ${video.status === "queued" && video.scheduled_time ? field(!video.metricool_added_at && new Date(video.scheduled_time) < new Date() ? "⚠ Missed slot — never sent to Metricool" : new Date(video.scheduled_time) < new Date() ? "Posted on" : video.metricool_added_at ? "Posts on (in Metricool)" : "Posts on", `<span class="post-time">${escapeHtml(formatPostTime(video.scheduled_time))}</span>`) : ""}
         ${field("ID", `#${video.id}`)}
         ${field("Title", escapeHtml(video.title))}
         ${field("Description", escapeHtml(video.description).replace(/\n/g, "<br>"))}
+        ${field("IG collaborators", video.ig_collaborators ? video.ig_collaborators.split(",").map((u) => `<a href="https://www.instagram.com/${encodeURIComponent(u.trim())}/" target="_blank" rel="noopener">@${escapeHtml(u.trim())}</a>`).join(", ") : "—")}
         ${field("Source project", escapeHtml(video.source_project) || "—")}
-        ${field("Scheduled time", video.scheduled_time ? escapeHtml(video.scheduled_time) : "—")}
         ${field("Metricool", metricoolInfoHtml(video))}
         ${field("Live post links", socialLinksHtml(video))}
         ${field("File path", `<span class="detail-path">${escapeHtml(video.video_path)}</span>`)}
@@ -162,3 +163,15 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
 });
 
 loadVideo();
+
+// Posting slots are Miami time (Metricool brand timezone America/New_York).
+function formatPostTime(iso) {
+  const d = new Date(iso);
+  const when = d.toLocaleString("en-US", {
+    timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  });
+  const days = Math.round((d - Date.now()) / 86400000);
+  const rel = days > 1 ? `in ${days} days` : days === 1 ? "tomorrow" : days === 0 ? "today" : `${-days} days ago`;
+  return `${when} (${rel})`;
+}

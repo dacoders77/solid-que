@@ -65,11 +65,20 @@ videosRouter.get("/api/schedule", (req, res) => {
   const totalDays =
     Math.round((today.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)) + forwardDays;
 
+  // Videos scheduled at a custom time (not one of DAILY_SLOTS) get their own
+  // row, otherwise they'd be invisible in the grid.
+  const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const slotLabels = new Set(DAILY_SLOTS);
+  for (const v of queue) {
+    if (v.scheduled_time) slotLabels.add(hhmm(new Date(v.scheduled_time)));
+  }
+  const allSlots = [...slotLabels].sort();
+
   const grid = [];
   for (let i = 0; i < totalDays; i++) {
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
     const dateKey = dateKeyLocal(day);
-    const slots = DAILY_SLOTS.map((slot) => {
+    const slots = allSlots.map((slot) => {
       const datetime = slotDateTime(dateKey, slot);
       return { slot, datetime, video: byTime.get(datetime) ?? null };
     });

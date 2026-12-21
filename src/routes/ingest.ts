@@ -20,6 +20,7 @@ ingestRouter.post("/api/videos/ingest", requireServiceToken, (req, res) => {
     source_project,
     video_path,
     thumbnail_path,
+    ig_collaborators,
   } = req.body ?? {};
 
   if (typeof title !== "string" || typeof video_path !== "string") {
@@ -39,10 +40,18 @@ ingestRouter.post("/api/videos/ingest", requireServiceToken, (req, res) => {
 
   const result = db
     .prepare(
-      `INSERT INTO videos (title, description, transcript, source_project, video_path, thumbnail_path, status)
-       VALUES (?, ?, ?, ?, ?, ?, 'pending_review')`
+      `INSERT INTO videos (title, description, transcript, source_project, video_path, thumbnail_path, ig_collaborators, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_review')`
     )
-    .run(title, description ?? "", transcript ?? "", source_project ?? "", video_path, thumbPath);
+    .run(
+      title,
+      description ?? "",
+      transcript ?? "",
+      source_project ?? "",
+      video_path,
+      thumbPath,
+      typeof ig_collaborators === "string" ? ig_collaborators : ""
+    );
 
   res.status(201).json({ id: Number(result.lastInsertRowid) });
 });

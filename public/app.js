@@ -48,12 +48,11 @@ function pendingCard(video) {
         <button class="icon-btn" data-action="open-folder" title="${escapeHtml(folderPath)}">📁</button>
       </div>
       <div class="card-id">#${video.id}</div>
-      <div class="card-title">${escapeHtml(video.title)}</div>
+      <a class="card-title card-title-link" href="/video/${video.id}">${escapeHtml(video.title)}</a>
       <div class="card-desc">${escapeHtml(video.description)}</div>
       <div class="card-actions">
         <button class="primary" data-action="approve">Approve</button>
-        <button data-action="reject">Reject</button>
-      </div>
+        <button data-action="reject">Reject</button>      </div>
     </div>
   `;
   el.querySelector('[data-action="approve"]').addEventListener("click", async () => {
@@ -95,14 +94,33 @@ function formatDateHeader(dateKey) {
   return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
 
+// "13:05" -> "1:05 PM" for the schedule's time column
+function formatSlotTime(slot) {
+  const [h, m] = slot.split(":").map(Number);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
 function slotCard(video) {
   const el = document.createElement("div");
   el.className = "slot-card";
-  el.draggable = true;
+  const isPublished = video.display_status === "published";
+  // Published videos are already live in Metricool's calendar — moving them
+  // (drag-and-drop) or returning them to review doesn't reflect anywhere
+  // real, so both are disabled once published (server already 409s
+  // return-to-review for these; this just keeps the UI honest about it).
+  el.draggable = !isPublished;
+  if (isPublished) el.classList.add("slot-card-published");
   const metricoolBadge = video.metricool_added_at
     ? `<span class="metricool-badge" title="Added to Metricool calendar on ${escapeHtml(video.metricool_added_at)}">☁️</span>`
     : "";
+  const publishedBadge = isPublished
+    ? `<span class="published-badge" title="Live on Metricool">✅ Published</span>`
+    : "";
   const poster = video.thumbnail_url ? ` poster="${video.thumbnail_url}"` : "";
+  const unqueueButton = isPublished
+    ? ""
+    : `<button data-action="unqueue">Return to Approve Queue</button>`;
   el.innerHTML = `
     <video src="${video.video_url}"${poster} muted preload="metadata"></video>
     <div class="slot-card-body">
@@ -110,25 +128,28 @@ function slotCard(video) {
         #${video.id} ${metricoolBadge}
         <span class="slot-status-badge">${escapeHtml(video.display_status)}</span>
       </div>
+      ${publishedBadge}
       <a class="slot-card-title" href="/video/${video.id}">${escapeHtml(video.title)}</a>
       <div class="slot-card-actions">
-        <button data-action="unqueue">Return to Approve Queue</button>
+        ${unqueueButton}
       </div>
     </div>
   `;
-  el.addEventListener("dragstart", (e) => {
-    e.dataTransfer.setData("text/plain", String(video.id));
-    e.dataTransfer.effectAllowed = "move";
-  });
-  el.querySelector('[data-action="unqueue"]').addEventListener("click", async (e) => {
-    e.stopPropagation();
-    try {
-      await api(`/api/videos/${video.id}/return-to-review`, { method: "POST" });
-      loadAll();
-    } catch (err) {
-      showToast(err.message, "error", true);
-    }
-  });
+  if (!isPublished) {
+    el.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain", String(video.id));
+      e.dataTransfer.effectAllowed = "move";
+    });
+    el.querySelector('[data-action="unqueue"]').addEventListener("click", async (e) => {
+      e.stopPropagation();
+      try {
+        await api(`/api/videos/${video.id}/return-to-review`, { method: "POST" });
+        loadAll();
+      } catch (err) {
+        showToast(err.message, "error", true);
+      }
+    });
+  }
   return el;
 }
 
@@ -173,7 +194,7 @@ async function renderSchedule() {
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
   headRow.innerHTML =
-    "<th></th>" +
+    "<th>Time</th>" +
     grid
       .map(
         (day) =>
@@ -189,7 +210,7 @@ async function renderSchedule() {
     const tr = document.createElement("tr");
     const labelTd = document.createElement("td");
     labelTd.className = "slot-label";
-    labelTd.textContent = slot;
+    labelTd.textContent = formatSlotTime(slot);
     tr.appendChild(labelTd);
 
     grid.forEach((day) => {
@@ -215,7 +236,10 @@ async function renderSchedule() {
 
   const todayHeader = table.querySelector(`th[data-date="${todayKey}"]`);
   if (todayHeader) {
-    todayHeader.scrollIntoView({ inline: "start", block: "nearest" });
+    // scroll today to the left edge, just right of the sticky time column
+    const timeCol = table.querySelector("thead th:first-child");
+    const delta = todayHeader.getBoundingClientRect().left - container.getBoundingClientRect().left;
+    container.scrollLeft += delta - (timeCol ? timeCol.offsetWidth : 0);
   }
 }
 

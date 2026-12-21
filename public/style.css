@@ -212,6 +212,15 @@ section h2 {
 .slot-card-actions { margin-top: auto; display: flex; gap: 4px; }
 .slot-card-actions button { padding: 2px 6px; font-size: 10px; }
 
+.published-badge {
+  font-family: initial;
+  font-size: 10px;
+  font-weight: 600;
+  color: #4ade80;
+}
+.slot-card-published { cursor: default; }
+.slot-card-published video { opacity: 0.9; }
+
 .slot-empty {
   height: 100%;
   display: flex;
@@ -350,4 +359,26 @@ section h2 {
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid var(--border);
+}
+.post-time { font-weight:700; color:#F4F4F4; }
+
+/* pending cards: title opens the detail page (cover picker etc.) */
+.card-title-link { color: var(--text); text-decoration: none; }
+.card-title-link:hover { text-decoration: underline; }
+
+/* time column stays visible while the schedule scrolls sideways to today */
+.schedule-table .slot-label,
+.schedule-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--panel);
+  box-shadow: 1px 0 0 var(--border);
+}
+.schedule-table .slot-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  vertical-align: middle;
+  min-width: 78px;
 }
