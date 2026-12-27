@@ -28,3 +28,4 @@
 - [Batu West Palm project](project_batu_west_palm.md) — restaurant job, map/billionaires/cars montage v1 = que id 89, scheduled in Metricool 2026-12-17 8 AM with photo credits.
 - [VO-story recipe approved](feedback_vo_story_recipe_approved.md) — moen-shower-offset v1 "Good": ElevenLabs STEVEN voice settings, word-timestamp captions, graphics + dog cutaways; template build.py.
 - [Positive feedback 2026-12-21](feedback_positive_2026_12_21.md) — approved: real-kitchen AI shots + solo-speaker lip sync, natural VO rewrite, review-screenshot video, que UI tweaks, finished-render batch ingest (lessons #79-83).
+- [Story + audio + Drive workflow](feedback_story_audio_gdoc_drive_workflow.md) — 1 audio take + 1 Google Doc uploaded right away; Chrome drag/drop method when sandbox blocks the mp3 download (lessons #84-85).
